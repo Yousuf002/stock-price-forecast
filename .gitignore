@@ -1,0 +1,193 @@
+# ===============================================================================
+# ASSIGNMENT COMPONENT: Version Control Best Practices
+# ===============================================================================
+# This .gitignore file excludes unnecessary files from version control
+# Assignment Section 5: Use proper version control (Git)
+# ===============================================================================
+
+# Python
+# -------------------------------------------------------------------------------
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Virtual Environments
+# Assignment Section 3: Virtual environment directories
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs and Editors
+# -------------------------------------------------------------------------------
+# PyCharm
+.idea/
+*.iml
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# Database Files
+# -------------------------------------------------------------------------------
+# Assignment Section 2.2: Database files (exclude from version control)
+*.db
+*.sqlite
+*.sqlite3
+forecasting.db
+test_forecasting.db
+test_integration.db
+
+# Logs
+# -------------------------------------------------------------------------------
+*.log
+logs/
+*.log.*
+
+# OS Files
+# -------------------------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# Temporary Files
+# -------------------------------------------------------------------------------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.cache/
+
+# TensorFlow / ML Models
+# -------------------------------------------------------------------------------
+# Assignment Section 2.3: Trained model files (can be large)
+*.h5
+*.keras
+*.pb
+*.ckpt
+saved_models/
+checkpoints/
+
+# Data Files (if large datasets)
+# -------------------------------------------------------------------------------
+# Uncomment if you have large CSV/Excel files
+# *.csv
+# *.xlsx
+# *.xls
+data/raw/
+data/processed/
+
+# Environment Variables
+# -------------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+
+# Flask
+# -------------------------------------------------------------------------------
+instance/
+.webassets-cache
+
+# Documentation
+# -------------------------------------------------------------------------------
+# Keep README.md and other documentation
+# docs/_build/
+
+# Docker
+# -------------------------------------------------------------------------------
+# Docker files to keep, but ignore build artifacts
+# docker-compose.override.yml
+
+# Application Specific
+# ===============================================================================
+# Assignment: Application-specific files to ignore
+
+# Uploaded user files (if implementing file upload)
+uploads/
+
+# Generated reports
+reports/*.pdf
+reports/*.png
+reports/*.jpg
+
+# Backup files
+*.bak
+*.backup
+
+# Configuration overrides (keep template, ignore custom configs)
+config.local.py
+settings.local.py
+
+# ===============================================================================
+# Note: Always commit the following files:
+# - README.md (documentation)
+# - requirements.txt (dependencies)
+# - Dockerfile (containerization)
+# - .gitignore (this file)
+# - All source code files (*.py)
+# - Templates and static files
+# ===============================================================================
