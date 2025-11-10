@@ -1,0 +1,536 @@
+<!--
+===============================================================================
+ASSIGNMENT COMPONENT: Front-end Web Interface + Visualization
+===============================================================================
+This file implements:
+- Front-end: Clean web interface for user interaction (Assignment Section 2.1)
+- Visualization: Candlestick charts with forecasts (Assignment Section 2.4)
+- User controls: Instrument selection, horizon selection (Assignment Section 2.1)
+===============================================================================
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Forecasting Application - Stock/Crypto/ForEx</title>
+    
+    <!-- Assignment Section 2.4: Plotly for candlestick visualization -->
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    
+    <style>
+        /* Assignment Section 2.4: Clean, user-friendly interface styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        /* Header Section */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        /* Control Panel - Assignment Section 2.1: User controls */
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .control-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .control-group select,
+        .control-group button {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* Generate Forecast Button */
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* Loading Spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Chart Container - Assignment Section 2.4: Candlestick visualization */
+        .chart-container {
+            padding: 30px;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        
+        /* Metrics Section - Assignment Section 2.3: Display performance metrics */
+        .metrics {
+            padding: 30px;
+            background: #f8f9fa;
+            border-top: 2px solid #e9ecef;
+        }
+        
+        .metrics h3 {
+            margin-bottom: 20px;
+            color: #495057;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .metric-card h4 {
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .metric-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        /* Error Messages */
+        .error {
+            display: none;
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            margin: 20px 30px;
+            border-radius: 8px;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .error.active {
+            display: block;
+        }
+        
+        /* Info Section */
+        .info {
+            padding: 30px;
+            background: #e7f3ff;
+            border-top: 2px solid #b3d9ff;
+        }
+        
+        .info h3 {
+            color: #004085;
+            margin-bottom: 15px;
+        }
+        
+        .info p {
+            color: #004085;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <div class="header">
+            <h1>📈 Financial Forecasting Application</h1>
+            <p>Advanced Stock, Cryptocurrency, and ForEx Price Prediction using AI/ML</p>
+        </div>
+        
+        <!-- Control Panel - Assignment Section 2.1: User interface for instrument and horizon selection -->
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="instrumentType">Instrument Type</label>
+                    <select id="instrumentType" onchange="updateInstruments()">
+                        <option value="stocks">Stocks</option>
+                        <option value="crypto">Cryptocurrency</option>
+                        <option value="forex">Foreign Exchange</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label for="symbol">Select Instrument</label>
+                    <select id="symbol">
+                        <option value="AAPL">AAPL - Apple Inc.</option>
+                        <option value="GOOGL">GOOGL - Alphabet Inc.</option>
+                        <option value="MSFT">MSFT - Microsoft Corp.</option>
+                        <option value="TSLA">TSLA - Tesla Inc.</option>
+                        <option value="AMZN">AMZN - Amazon.com Inc.</option>
+                    </select>
+                </div>
+                
+                <!-- Assignment Section 2.1: Forecast horizon selection -->
+                <div class="control-group">
+                    <label for="horizon">Forecast Horizon</label>
+                    <select id="horizon">
+                        <option value="1hr">1 Hour</option>
+                        <option value="3hrs">3 Hours</option>
+                        <option value="6hrs">6 Hours</option>
+                        <option value="12hrs">12 Hours</option>
+                        <option value="24hrs" selected>24 Hours (1 Day)</option>
+                        <option value="72hrs">72 Hours (3 Days)</option>
+                    </select>
+                </div>
+                
+                <!-- Assignment Section 2.3: Model selection (traditional vs neural vs ensemble) -->
+                <div class="control-group">
+                    <label for="model">Model Type</label>
+                    <select id="model">
+                        <option value="moving_average">Moving Average (Always Works)</option>
+                        <option value="arima">ARIMA (Traditional)</option>
+                        <option value="lstm">LSTM (Neural Network)</option>
+                        <option value="ensemble">Ensemble (ARIMA + LSTM)</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <button onclick="generateForecast()">Generate Forecast</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Loading Indicator -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Training models and generating forecast... This may take 30-60 seconds.</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error" id="error"></div>
+        
+        <!-- Info Banner for Synthetic Data -->
+        <div class="info" id="syntheticBanner" style="display: none; background: #fff3cd; color: #856404; border: 1px solid #ffeeba;">
+            <strong>ℹ️ Demo Mode:</strong> Using synthetic data for demonstration. Yahoo Finance API may be temporarily unavailable.
+        </div>
+        
+        <!-- Assignment Section 2.4: Candlestick Chart with Forecasts -->
+        <div class="chart-container" id="chartContainer" style="display: none;">
+            <h2 style="margin-bottom: 20px; color: #495057;">Price Chart with Forecast</h2>
+            <div id="chart"></div>
+        </div>
+        
+        <!-- Assignment Section 2.3: Performance Metrics Display -->
+        <div class="metrics" id="metricsSection" style="display: none;">
+            <h3>Model Performance Metrics</h3>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h4>RMSE (Root Mean Squared Error)</h4>
+                    <div class="value" id="rmse">-</div>
+                </div>
+                <div class="metric-card">
+                    <h4>MAE (Mean Absolute Error)</h4>
+                    <div class="value" id="mae">-</div>
+                </div>
+                <div class="metric-card">
+                    <h4>MAPE (Mean Absolute % Error)</h4>
+                    <div class="value" id="mape">-</div>
+                </div>
+                <div class="metric-card">
+                    <h4>Model Used</h4>
+                    <div class="value" id="modelUsed" style="font-size: 1.3em;">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Info Section -->
+        <div class="info">
+            <h3>ℹ️ About This Application</h3>
+            <p>
+                This forecasting application combines traditional statistical methods (ARIMA) with modern 
+                deep learning techniques (LSTM neural networks) to predict future prices of financial instruments. 
+                The ensemble model leverages the strengths of both approaches for improved accuracy. 
+                Historical data is displayed using candlestick charts, with forecasted values overlaid for easy comparison.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Assignment Section 2.1: JavaScript for frontend interaction
+        
+        // Store available instruments
+        let instruments = {
+            stocks: ['AAPL', 'GOOGL', 'MSFT', 'TSLA', 'AMZN'],
+            crypto: ['BTC-USD', 'ETH-USD', 'ADA-USD', 'SOL-USD'],
+            forex: ['EURUSD=X', 'GBPUSD=X', 'USDJPY=X']
+        };
+        
+        // Update instrument dropdown based on type selection
+        function updateInstruments() {
+            const type = document.getElementById('instrumentType').value;
+            const symbolSelect = document.getElementById('symbol');
+            
+            // Clear existing options
+            symbolSelect.innerHTML = '';
+            
+            // Add new options based on type
+            instruments[type].forEach(symbol => {
+                const option = document.createElement('option');
+                option.value = symbol;
+                option.textContent = symbol;
+                symbolSelect.appendChild(option);
+            });
+        }
+        
+        // Assignment Section 2.3: Generate forecast by calling API
+        async function generateForecast() {
+            // Get user selections
+            const symbol = document.getElementById('symbol').value;
+            const horizon = document.getElementById('horizon').value;
+            const model = document.getElementById('model').value;
+            
+            // Show loading, hide previous results
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('error').classList.remove('active');
+            document.getElementById('chartContainer').style.display = 'none';
+            document.getElementById('metricsSection').style.display = 'none';
+            
+            try {
+                // Call API to generate forecast
+                const response = await fetch('/api/forecast', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        symbol: symbol,
+                        horizon: horizon,
+                        model: model
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to generate forecast');
+                }
+                
+                // Show synthetic data banner if needed
+                if (data.synthetic_data) {
+                    document.getElementById('syntheticBanner').style.display = 'block';
+                }
+                
+                // Display results
+                displayChart(data);
+                displayMetrics(data);
+                
+                // Hide loading
+                document.getElementById('loading').classList.remove('active');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('error').textContent = 'Error: ' + error.message;
+                document.getElementById('error').classList.add('active');
+            }
+        }
+        
+        // Assignment Section 2.4: Display candlestick chart with forecasts
+        function displayChart(data) {
+            // Prepare historical candlestick trace
+            const historicalTrace = {
+                type: 'candlestick',
+                x: data.historical.dates,
+                open: data.historical.open,
+                high: data.historical.high,
+                low: data.historical.low,
+                close: data.historical.close,
+                name: 'Historical Prices',
+                increasing: {line: {color: '#26a69a'}},
+                decreasing: {line: {color: '#ef5350'}}
+            };
+            
+            // Prepare forecast line trace
+            const forecastTrace = {
+                type: 'scatter',
+                mode: 'lines+markers',
+                x: data.forecast.dates,
+                y: data.forecast.values,
+                name: 'Forecast',
+                line: {
+                    color: '#ff9800',
+                    width: 3,
+                    dash: 'dash'
+                },
+                marker: {
+                    size: 8,
+                    color: '#ff9800'
+                }
+            };
+            
+            // Assignment Section 2.4: Layout configuration for professional chart
+            const layout = {
+                title: {
+                    text: `${data.symbol} - Price Forecast (${data.model.toUpperCase()})`,
+                    font: {size: 20}
+                },
+                xaxis: {
+                    title: 'Date/Time',
+                    rangeslider: {visible: false},
+                    type: 'date'
+                },
+                yaxis: {
+                    title: 'Price (USD)',
+                    autorange: true
+                },
+                showlegend: true,
+                legend: {
+                    x: 0,
+                    y: 1,
+                    bgcolor: 'rgba(255, 255, 255, 0.8)',
+                    bordercolor: '#333',
+                    borderwidth: 1
+                },
+                hovermode: 'x unified',
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: 'white'
+            };
+            
+            const config = {
+                responsive: true,
+                displayModeBar: true,
+                modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+                displaylogo: false
+            };
+            
+            // Render chart
+            Plotly.newPlot('chart', [historicalTrace, forecastTrace], layout, config);
+            
+            // Show chart container
+            document.getElementById('chartContainer').style.display = 'block';
+        }
+        
+        // Assignment Section 2.3: Display performance metrics
+        function displayMetrics(data) {
+            const metrics = data.metrics;
+            
+            // Update metric values
+            document.getElementById('rmse').textContent = 
+                metrics.rmse ? metrics.rmse.toFixed(4) : 'N/A';
+            document.getElementById('mae').textContent = 
+                metrics.mae ? metrics.mae.toFixed(4) : 'N/A';
+            document.getElementById('mape').textContent = 
+                metrics.mape ? metrics.mape.toFixed(2) + '%' : 'N/A';
+            document.getElementById('modelUsed').textContent = 
+                data.model.toUpperCase();
+            
+            // Show metrics section
+            document.getElementById('metricsSection').style.display = 'block';
+        }
+        
+        // Initialize on page load
+        window.onload = function() {
+            updateInstruments();
+        };
+    </script>
+</body>
+</html>

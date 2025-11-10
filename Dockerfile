@@ -19,13 +19,10 @@ LABEL description="Stock/Crypto/ForEx Forecasting Application"
 WORKDIR /app
 
 # Set environment variables
-# Prevents Python from writing .pyc files to disc
 ENV PYTHONDONTWRITEBYTECODE=1
-# Prevents Python from buffering stdout and stderr
 ENV PYTHONUNBUFFERED=1
 
 # Install system dependencies
-# Required for some Python packages (numpy, pandas, etc.)
 RUN apt-get update && apt-get install -y \
     gcc \
     g++ \
@@ -35,12 +32,9 @@ RUN apt-get update && apt-get install -y \
 COPY requirements.txt .
 
 # Install Python dependencies
-# Assignment Section 3: Install all required libraries
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
-
 # Copy application files into container
-# Assignment: All application components
 COPY app.py .
 COPY models.py .
 COPY database.py .
@@ -66,7 +60,6 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD python -c "import requests; requests.get('http://localhost:5000')" || exit 1
 
 # Run the application
-# Assignment: Application should start automatically
 CMD ["python", "app.py"]
 
 # ===============================================================================

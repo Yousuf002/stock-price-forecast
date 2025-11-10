@@ -1,57 +1,35 @@
-# ===============================================================================
-# ASSIGNMENT COMPONENT: Dependencies and Reproducibility
-# ===============================================================================
-# This file lists all required dependencies for the forecasting application
-# Assignment Section 3: Ensure application can run with minimal setup
-# Usage: pip install -r requirements.txt
-# ===============================================================================
-
 # Core Web Framework
-# Assignment Section 2.1: Front-end framework (Flask)
 Flask
 Werkzeug
 
-# Data Processing and Analysis
-# Assignment Section 3: Use pandas for data manipulation
+# Data Processing
 pandas
 numpy
 
-# Machine Learning - Traditional Methods
-# Assignment Section 2.3: Traditional forecasting techniques (ARIMA, etc.)
+# Traditional ML
 statsmodels
 scipy
 
-# Machine Learning - Neural Networks
-# Assignment Section 2.3: Neural forecasting techniques (LSTM, GRU)
+# Neural Networks
 tensorflow
 keras
 
-# Additional ML libraries
+# Additional ML
 scikit-learn
 
 # Data Fetching
-# Assignment: Fetch financial data (open-source, no paid APIs)
 yfinance
 
 # Visualization
-# Assignment Section 2.4: Candlestick charts (Plotly used in frontend via CDN)
 plotly
 
-# Database (included in Python standard library, no install needed)
-# Assignment Section 2.2: SQLite for database
-
-# Utility Libraries
+# Utilities
 python-dateutil
 pytz
 
-# Development and Testing
-# Assignment Section 3: Testing tools
+# Testing
 pytest
 pytest-cov
-
-# Optional: For better performance
-numexpr
-
 # ===============================================================================
 # Installation Instructions:
 # ===============================================================================

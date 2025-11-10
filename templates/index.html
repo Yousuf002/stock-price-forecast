@@ -1,26 +1,14 @@
-<!--
-===============================================================================
-ASSIGNMENT COMPONENT: Front-end Web Interface + Visualization
-===============================================================================
-This file implements:
-- Front-end: Clean web interface for user interaction (Assignment Section 2.1)
-- Visualization: Candlestick charts with forecasts (Assignment Section 2.4)
-- User controls: Instrument selection, horizon selection (Assignment Section 2.1)
-===============================================================================
--->
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Financial Forecasting Application - Stock/Crypto/ForEx</title>
+    <title>Financial Forecasting - Adaptive Learning + Portfolio Management</title>
     
-    <!-- Assignment Section 2.4: Plotly for candlestick visualization -->
+    <!-- Plotly for visualization -->
     <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
     
     <style>
-        /* Assignment Section 2.4: Clean, user-friendly interface styling */
         * {
             margin: 0;
             padding: 0;
@@ -35,7 +23,7 @@ This file implements:
         }
         
         .container {
-            max-width: 1400px;
+            max-width: 1600px;
             margin: 0 auto;
             background: white;
             border-radius: 20px;
@@ -43,7 +31,6 @@ This file implements:
             overflow: hidden;
         }
         
-        /* Header Section */
         .header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -56,23 +43,59 @@ This file implements:
             margin-bottom: 10px;
         }
         
-        .header p {
+        .header .subtitle {
             font-size: 1.1em;
             opacity: 0.9;
         }
         
-        /* Control Panel - Assignment Section 2.1: User controls */
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab:hover {
+            background: #e9ecef;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom-color: #667eea;
+            color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Controls */
         .controls {
             padding: 30px;
             background: #f8f9fa;
             border-bottom: 2px solid #e9ecef;
+            margin: -30px -30px 30px -30px;
         }
         
         .control-row {
             display: flex;
             gap: 20px;
             flex-wrap: wrap;
-            align-items: flex-end;
+            margin-bottom: 15px;
         }
         
         .control-group {
@@ -88,22 +111,15 @@ This file implements:
         }
         
         .control-group select,
+        .control-group input,
         .control-group button {
             width: 100%;
             padding: 12px 15px;
             border: 2px solid #dee2e6;
             border-radius: 8px;
             font-size: 1em;
-            transition: all 0.3s;
         }
         
-        .control-group select:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-        
-        /* Generate Forecast Button */
         button {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -112,6 +128,7 @@ This file implements:
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 1px;
+            transition: all 0.3s;
         }
         
         button:hover {
@@ -119,17 +136,24 @@ This file implements:
             box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
         }
         
-        button:active {
-            transform: translateY(0);
-        }
-        
         button:disabled {
             opacity: 0.6;
             cursor: not-allowed;
-            transform: none;
         }
         
-        /* Loading Spinner */
+        button.secondary {
+            background: #6c757d;
+        }
+        
+        button.success {
+            background: #28a745;
+        }
+        
+        button.danger {
+            background: #dc3545;
+        }
+        
+        /* Loading */
         .loading {
             display: none;
             text-align: center;
@@ -155,34 +179,24 @@ This file implements:
             100% { transform: rotate(360deg); }
         }
         
-        /* Chart Container - Assignment Section 2.4: Candlestick visualization */
+        /* Charts */
         .chart-container {
-            padding: 30px;
+            margin: 30px 0;
         }
         
-        #chart {
+        .chart {
             width: 100%;
             height: 600px;
             border: 1px solid #dee2e6;
             border-radius: 8px;
         }
         
-        /* Metrics Section - Assignment Section 2.3: Display performance metrics */
-        .metrics {
-            padding: 30px;
-            background: #f8f9fa;
-            border-top: 2px solid #e9ecef;
-        }
-        
-        .metrics h3 {
-            margin-bottom: 20px;
-            color: #495057;
-        }
-        
+        /* Metrics */
         .metrics-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 20px;
+            margin: 30px 0;
         }
         
         .metric-card {
@@ -190,6 +204,7 @@ This file implements:
             padding: 20px;
             border-radius: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
         }
         
         .metric-card h4 {
@@ -205,158 +220,346 @@ This file implements:
             color: #495057;
         }
         
-        /* Error Messages */
-        .error {
-            display: none;
-            background: #f8d7da;
-            color: #721c24;
-            padding: 15px;
-            margin: 20px 30px;
-            border-radius: 8px;
-            border: 1px solid #f5c6cb;
+        .metric-card .subtitle {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
         }
         
-        .error.active {
+        /* Portfolio Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .positive {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .negative {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        /* Alerts */
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .alert.active {
             display: block;
         }
         
-        /* Info Section */
-        .info {
-            padding: 30px;
-            background: #e7f3ff;
-            border-top: 2px solid #b3d9ff;
+        .alert.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
         }
         
-        .info h3 {
-            color: #004085;
-            margin-bottom: 15px;
+        .alert.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
         }
         
-        .info p {
-            color: #004085;
-            line-height: 1.6;
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        /* Trading panel */
+        .trading-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .trading-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .trading-actions button {
+            flex: 1;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- Header Section -->
+        <!-- Header -->
         <div class="header">
-            <h1>📈 Financial Forecasting Application</h1>
-            <p>Advanced Stock, Cryptocurrency, and ForEx Price Prediction using AI/ML</p>
+            <h1>🚀 Financial Forecasting System</h1>
+            <p class="subtitle">Adaptive Learning • Continuous Evaluation • Portfolio Management</p>
         </div>
         
-        <!-- Control Panel - Assignment Section 2.1: User interface for instrument and horizon selection -->
-        <div class="controls">
-            <div class="control-row">
-                <div class="control-group">
-                    <label for="instrumentType">Instrument Type</label>
-                    <select id="instrumentType" onchange="updateInstruments()">
-                        <option value="stocks">Stocks</option>
-                        <option value="crypto">Cryptocurrency</option>
-                        <option value="forex">Foreign Exchange</option>
-                    </select>
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('forecast')">📈 Forecasting</div>
+            <div class="tab" onclick="switchTab('monitoring')">📊 Monitoring Dashboard</div>
+            <div class="tab" onclick="switchTab('portfolio')">💼 Portfolio Management</div>
+            <div class="tab" onclick="switchTab('comparison')">🔬 Model Comparison</div>
+        </div>
+        
+        <!-- Forecast Tab -->
+        <div id="forecast" class="tab-content active">
+            <div class="controls">
+                <h3 style="margin-bottom: 20px;">Generate Forecast</h3>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Instrument Type</label>
+                        <select id="instrumentType" onchange="updateInstruments()">
+                            <option value="stocks">Stocks</option>
+                            <option value="crypto">Cryptocurrency</option>
+                            <option value="forex">Forex</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Symbol</label>
+                        <select id="symbol"></select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Forecast Horizon</label>
+                        <select id="horizon">
+                            <option value="1hr">1 Hour</option>
+                            <option value="3hrs">3 Hours</option>
+                            <option value="6hrs">6 Hours</option>
+                            <option value="12hrs">12 Hours</option>
+                            <option value="24hrs" selected>24 Hours</option>
+                            <option value="72hrs">72 Hours</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Model Type</label>
+                        <select id="model">
+                            <option value="adaptive_ensemble">Adaptive Ensemble (Recommended)</option>
+                            <option value="arima">Incremental ARIMA</option>
+                            <option value="lstm">Fine-tuned LSTM</option>
+                            <option value="moving_average">Moving Average</option>
+                        </select>
+                    </div>
                 </div>
                 
-                <div class="control-group">
-                    <label for="symbol">Select Instrument</label>
-                    <select id="symbol">
-                        <option value="AAPL">AAPL - Apple Inc.</option>
-                        <option value="GOOGL">GOOGL - Alphabet Inc.</option>
-                        <option value="MSFT">MSFT - Microsoft Corp.</option>
-                        <option value="TSLA">TSLA - Tesla Inc.</option>
-                        <option value="AMZN">AMZN - Amazon.com Inc.</option>
-                    </select>
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="useAdaptive" checked> Use Adaptive Learning
+                        </label>
+                    </div>
                 </div>
                 
-                <!-- Assignment Section 2.1: Forecast horizon selection -->
-                <div class="control-group">
-                    <label for="horizon">Forecast Horizon</label>
-                    <select id="horizon">
-                        <option value="1hr">1 Hour</option>
-                        <option value="3hrs">3 Hours</option>
-                        <option value="6hrs">6 Hours</option>
-                        <option value="12hrs">12 Hours</option>
-                        <option value="24hrs" selected>24 Hours (1 Day)</option>
-                        <option value="72hrs">72 Hours (3 Days)</option>
-                    </select>
-                </div>
-                
-                <!-- Assignment Section 2.3: Model selection (traditional vs neural vs ensemble) -->
-                <div class="control-group">
-                    <label for="model">Model Type</label>
-                    <select id="model">
-                        <option value="moving_average">Moving Average (Always Works)</option>
-                        <option value="arima">ARIMA (Traditional)</option>
-                        <option value="lstm">LSTM (Neural Network)</option>
-                        <option value="ensemble">Ensemble (ARIMA + LSTM)</option>
-                    </select>
-                </div>
-                
-                <div class="control-group">
+                <div class="control-row">
                     <button onclick="generateForecast()">Generate Forecast</button>
                 </div>
             </div>
-        </div>
-        
-        <!-- Loading Indicator -->
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <p>Training models and generating forecast... This may take 30-60 seconds.</p>
-        </div>
-        
-        <!-- Error Message -->
-        <div class="error" id="error"></div>
-        
-        <!-- Info Banner for Synthetic Data -->
-        <div class="info" id="syntheticBanner" style="display: none; background: #fff3cd; color: #856404; border: 1px solid #ffeeba;">
-            <strong>ℹ️ Demo Mode:</strong> Using synthetic data for demonstration. Yahoo Finance API may be temporarily unavailable.
-        </div>
-        
-        <!-- Assignment Section 2.4: Candlestick Chart with Forecasts -->
-        <div class="chart-container" id="chartContainer" style="display: none;">
-            <h2 style="margin-bottom: 20px; color: #495057;">Price Chart with Forecast</h2>
-            <div id="chart"></div>
-        </div>
-        
-        <!-- Assignment Section 2.3: Performance Metrics Display -->
-        <div class="metrics" id="metricsSection" style="display: none;">
-            <h3>Model Performance Metrics</h3>
-            <div class="metrics-grid">
-                <div class="metric-card">
-                    <h4>RMSE (Root Mean Squared Error)</h4>
-                    <div class="value" id="rmse">-</div>
-                </div>
-                <div class="metric-card">
-                    <h4>MAE (Mean Absolute Error)</h4>
-                    <div class="value" id="mae">-</div>
-                </div>
-                <div class="metric-card">
-                    <h4>MAPE (Mean Absolute % Error)</h4>
-                    <div class="value" id="mape">-</div>
-                </div>
-                <div class="metric-card">
-                    <h4>Model Used</h4>
-                    <div class="value" id="modelUsed" style="font-size: 1.3em;">-</div>
-                </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Training adaptive models and generating forecast...</p>
+            </div>
+            
+            <div class="alert" id="alert"></div>
+            
+            <div class="chart-container" id="forecastChartContainer" style="display: none;">
+                <h3>Price Chart with Forecast</h3>
+                <div id="forecastChart" class="chart"></div>
+            </div>
+            
+            <div id="forecastMetrics" style="display: none;">
+                <h3>Model Performance Metrics</h3>
+                <div class="metrics-grid" id="metricsGrid"></div>
             </div>
         </div>
         
-        <!-- Info Section -->
-        <div class="info">
-            <h3>ℹ️ About This Application</h3>
-            <p>
-                This forecasting application combines traditional statistical methods (ARIMA) with modern 
-                deep learning techniques (LSTM neural networks) to predict future prices of financial instruments. 
-                The ensemble model leverages the strengths of both approaches for improved accuracy. 
-                Historical data is displayed using candlestick charts, with forecasted values overlaid for easy comparison.
-            </p>
+        <!-- Monitoring Dashboard Tab -->
+        <div id="monitoring" class="tab-content">
+            <div class="controls">
+                <h3 style="margin-bottom: 20px;">Continuous Evaluation Dashboard</h3>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Symbol</label>
+                        <select id="monitoringSymbol">
+                            <option value="AAPL">AAPL</option>
+                            <option value="GOOGL">GOOGL</option>
+                            <option value="MSFT">MSFT</option>
+                            <option value="BTC-USD">BTC-USD</option>
+                        </select>
+                    </div>
+                    
+                    <button onclick="loadMonitoringDashboard()">Load Dashboard</button>
+                    <button onclick="evaluatePredictions()" class="secondary">Evaluate Predictions</button>
+                </div>
+            </div>
+            
+            <div id="monitoringContent">
+                <h3>Model Performance Over Time</h3>
+                <div id="performanceChart" class="chart"></div>
+                
+                <h3 style="margin-top: 30px;">Error Distribution</h3>
+                <div class="metrics-grid" id="errorMetrics"></div>
+                
+                <h3 style="margin-top: 30px;">Recent Evaluations</h3>
+                <table id="evaluationsTable">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Model</th>
+                            <th>RMSE</th>
+                            <th>MAE</th>
+                            <th>MAPE</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Portfolio Management Tab -->
+        <div id="portfolio" class="tab-content">
+            <div class="controls">
+                <h3 style="margin-bottom: 20px;">Portfolio Overview</h3>
+                <button onclick="loadPortfolioSummary()">Refresh Portfolio</button>
+            </div>
+            
+            <div id="portfolioMetrics">
+                <div class="metrics-grid" id="portfolioMetricsGrid"></div>
+            </div>
+            
+            <h3 style="margin-top: 30px;">Current Positions</h3>
+            <table id="positionsTable">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Shares</th>
+                        <th>Avg Price</th>
+                        <th>Current Price</th>
+                        <th>Current Value</th>
+                        <th>P/L</th>
+                        <th>P/L %</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            
+            <div class="trading-panel">
+                <h3>Execute Trade</h3>
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Symbol</label>
+                        <select id="tradeSymbol">
+                            <option value="AAPL">AAPL</option>
+                            <option value="GOOGL">GOOGL</option>
+                            <option value="MSFT">MSFT</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Shares</label>
+                        <input type="number" id="tradeShares" value="10" min="1">
+                    </div>
+                </div>
+                
+                <div class="trading-actions">
+                    <button onclick="executeTrade('buy')" class="success">Buy</button>
+                    <button onclick="executeTrade('sell')" class="danger">Sell</button>
+                    <button onclick="executeTrade('auto')" class="secondary">Auto Trade (Based on Forecast)</button>
+                </div>
+            </div>
+            
+            <h3 style="margin-top: 30px;">Portfolio Value History</h3>
+            <div id="portfolioHistoryChart" class="chart"></div>
+            
+            <h3 style="margin-top: 30px;">Recent Transactions</h3>
+            <table id="transactionsTable">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Symbol</th>
+                        <th>Action</th>
+                        <th>Shares</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <!-- Model Comparison Tab -->
+        <div id="comparison" class="tab-content">
+            <div class="controls">
+                <h3 style="margin-bottom: 20px;">Model Performance Comparison</h3>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Symbol</label>
+                        <select id="comparisonSymbol">
+                            <option value="AAPL">AAPL</option>
+                            <option value="GOOGL">GOOGL</option>
+                            <option value="MSFT">MSFT</option>
+                        </select>
+                    </div>
+                    
+                    <button onclick="loadModelComparison()">Load Comparison</button>
+                </div>
+            </div>
+            
+            <div id="comparisonContent">
+                <h3>Model Performance Comparison</h3>
+                <table id="comparisonTable">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>RMSE</th>
+                            <th>MAE</th>
+                            <th>MAPE</th>
+                            <th>Last Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
     <script>
-        // Assignment Section 2.1: JavaScript for frontend interaction
-        
         // Store available instruments
         let instruments = {
             stocks: ['AAPL', 'GOOGL', 'MSFT', 'TSLA', 'AMZN'],
@@ -364,15 +567,36 @@ This file implements:
             forex: ['EURUSD=X', 'GBPUSD=X', 'USDJPY=X']
         };
         
-        // Update instrument dropdown based on type selection
+        // Initialize
+        window.onload = function() {
+            updateInstruments();
+            loadPortfolioSummary();
+        };
+        
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            // Load data for specific tabs
+            if (tabName === 'portfolio') {
+                loadPortfolioSummary();
+            } else if (tabName === 'monitoring') {
+                loadMonitoringDashboard();
+            }
+        }
+        
+        // Update instruments based on type
         function updateInstruments() {
             const type = document.getElementById('instrumentType').value;
             const symbolSelect = document.getElementById('symbol');
             
-            // Clear existing options
             symbolSelect.innerHTML = '';
-            
-            // Add new options based on type
             instruments[type].forEach(symbol => {
                 const option = document.createElement('option');
                 option.value = symbol;
@@ -381,30 +605,27 @@ This file implements:
             });
         }
         
-        // Assignment Section 2.3: Generate forecast by calling API
+        // Generate forecast
         async function generateForecast() {
-            // Get user selections
             const symbol = document.getElementById('symbol').value;
             const horizon = document.getElementById('horizon').value;
             const model = document.getElementById('model').value;
+            const useAdaptive = document.getElementById('useAdaptive').checked;
             
-            // Show loading, hide previous results
+            showAlert('info', 'Generating forecast with adaptive learning...');
             document.getElementById('loading').classList.add('active');
-            document.getElementById('error').classList.remove('active');
-            document.getElementById('chartContainer').style.display = 'none';
-            document.getElementById('metricsSection').style.display = 'none';
+            document.getElementById('forecastChartContainer').style.display = 'none';
+            document.getElementById('forecastMetrics').style.display = 'none';
             
             try {
-                // Call API to generate forecast
-                const response = await fetch('/api/forecast', {
+                const response = await fetch('/api/forecast_adaptive', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({
                         symbol: symbol,
                         horizon: horizon,
-                        model: model
+                        model: model,
+                        use_adaptive: useAdaptive
                     })
                 });
                 
@@ -414,29 +635,24 @@ This file implements:
                     throw new Error(data.error || 'Failed to generate forecast');
                 }
                 
-                // Show synthetic data banner if needed
-                if (data.synthetic_data) {
-                    document.getElementById('syntheticBanner').style.display = 'block';
+                document.getElementById('loading').classList.remove('active');
+                
+                if (data.adaptive_used) {
+                    showAlert('success', 'Forecast generated using adaptive learning!');
                 }
                 
-                // Display results
-                displayChart(data);
+                displayForecastChart(data);
                 displayMetrics(data);
-                
-                // Hide loading
-                document.getElementById('loading').classList.remove('active');
                 
             } catch (error) {
                 console.error('Error:', error);
                 document.getElementById('loading').classList.remove('active');
-                document.getElementById('error').textContent = 'Error: ' + error.message;
-                document.getElementById('error').classList.add('active');
+                showAlert('error', 'Error: ' + error.message);
             }
         }
         
-        // Assignment Section 2.4: Display candlestick chart with forecasts
-        function displayChart(data) {
-            // Prepare historical candlestick trace
+        // Display forecast chart
+        function displayForecastChart(data) {
             const historicalTrace = {
                 type: 'candlestick',
                 x: data.historical.dates,
@@ -449,88 +665,362 @@ This file implements:
                 decreasing: {line: {color: '#ef5350'}}
             };
             
-            // Prepare forecast line trace
             const forecastTrace = {
                 type: 'scatter',
                 mode: 'lines+markers',
                 x: data.forecast.dates,
                 y: data.forecast.values,
                 name: 'Forecast',
-                line: {
-                    color: '#ff9800',
-                    width: 3,
-                    dash: 'dash'
-                },
-                marker: {
-                    size: 8,
-                    color: '#ff9800'
-                }
+                line: {color: '#ff9800', width: 3, dash: 'dash'},
+                marker: {size: 8, color: '#ff9800'}
             };
             
-            // Assignment Section 2.4: Layout configuration for professional chart
             const layout = {
-                title: {
-                    text: `${data.symbol} - Price Forecast (${data.model.toUpperCase()})`,
-                    font: {size: 20}
-                },
-                xaxis: {
-                    title: 'Date/Time',
-                    rangeslider: {visible: false},
-                    type: 'date'
-                },
-                yaxis: {
-                    title: 'Price (USD)',
-                    autorange: true
-                },
+                title: `${data.symbol} - Adaptive Forecast (${data.model.toUpperCase()})`,
+                xaxis: {title: 'Date/Time', type: 'date'},
+                yaxis: {title: 'Price (USD)'},
                 showlegend: true,
-                legend: {
-                    x: 0,
-                    y: 1,
-                    bgcolor: 'rgba(255, 255, 255, 0.8)',
-                    bordercolor: '#333',
-                    borderwidth: 1
-                },
-                hovermode: 'x unified',
-                plot_bgcolor: '#f8f9fa',
-                paper_bgcolor: 'white'
+                hovermode: 'x unified'
             };
             
-            const config = {
-                responsive: true,
-                displayModeBar: true,
-                modeBarButtonsToRemove: ['lasso2d', 'select2d'],
-                displaylogo: false
-            };
-            
-            // Render chart
-            Plotly.newPlot('chart', [historicalTrace, forecastTrace], layout, config);
-            
-            // Show chart container
-            document.getElementById('chartContainer').style.display = 'block';
+            Plotly.newPlot('forecastChart', [historicalTrace, forecastTrace], layout);
+            document.getElementById('forecastChartContainer').style.display = 'block';
         }
         
-        // Assignment Section 2.3: Display performance metrics
+        // Display metrics
         function displayMetrics(data) {
+            const metricsGrid = document.getElementById('metricsGrid');
+            metricsGrid.innerHTML = '';
+            
             const metrics = data.metrics;
             
-            // Update metric values
-            document.getElementById('rmse').textContent = 
-                metrics.rmse ? metrics.rmse.toFixed(4) : 'N/A';
-            document.getElementById('mae').textContent = 
-                metrics.mae ? metrics.mae.toFixed(4) : 'N/A';
-            document.getElementById('mape').textContent = 
-                metrics.mape ? metrics.mape.toFixed(2) + '%' : 'N/A';
-            document.getElementById('modelUsed').textContent = 
-                data.model.toUpperCase();
+            const metricCards = [
+                {title: 'RMSE', value: metrics.rmse?.toFixed(4) || 'N/A'},
+                {title: 'MAE', value: metrics.mae?.toFixed(4) || 'N/A'},
+                {title: 'MAPE', value: (metrics.mape?.toFixed(2) + '%') || 'N/A'},
+                {title: 'Model', value: data.model.toUpperCase()}
+            ];
             
-            // Show metrics section
-            document.getElementById('metricsSection').style.display = 'block';
+            metricCards.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'metric-card';
+                card.innerHTML = `<h4>${m.title}</h4><div class="value">${m.value}</div>`;
+                metricsGrid.appendChild(card);
+            });
+            
+            document.getElementById('forecastMetrics').style.display = 'block';
         }
         
-        // Initialize on page load
-        window.onload = function() {
-            updateInstruments();
-        };
+        // Load monitoring dashboard
+        async function loadMonitoringDashboard() {
+            const symbol = document.getElementById('monitoringSymbol').value;
+            
+            try {
+                const response = await fetch(`/api/monitoring_dashboard?symbol=${symbol}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showAlert('warning', data.message || 'No monitoring data available');
+                    return;
+                }
+                
+                // Display metrics over time
+                if (data.metrics_over_time && data.metrics_over_time.timestamps) {
+                    const traces = [
+                        {
+                            x: data.metrics_over_time.timestamps,
+                            y: data.metrics_over_time.rmse,
+                            name: 'RMSE',
+                            type: 'scatter'
+                        },
+                        {
+                            x: data.metrics_over_time.timestamps,
+                            y: data.metrics_over_time.mae,
+                            name: 'MAE',
+                            type: 'scatter'
+                        }
+                    ];
+                    
+                    const layout = {
+                        title: 'Model Performance Over Time',
+                        xaxis: {title: 'Time'},
+                        yaxis: {title: 'Error'}
+                    };
+                    
+                    Plotly.newPlot('performanceChart', traces, layout);
+                }
+                
+                // Display error distribution
+                if (data.error_distribution) {
+                    const errorMetrics = document.getElementById('errorMetrics');
+                    errorMetrics.innerHTML = '';
+                    
+                    const dist = data.error_distribution;
+                    const cards = [
+                        {title: 'Mean Error', value: dist.mean_error?.toFixed(4) || 'N/A'},
+                        {title: 'Median Error', value: dist.median_error?.toFixed(4) || 'N/A'},
+                        {title: 'Std Error', value: dist.std_error?.toFixed(4) || 'N/A'},
+                        {title: 'Mean % Error', value: (dist.mean_percent_error?.toFixed(2) + '%') || 'N/A'}
+                    ];
+                    
+                    cards.forEach(c => {
+                        const card = document.createElement('div');
+                        card.className = 'metric-card';
+                        card.innerHTML = `<h4>${c.title}</h4><div class="value">${c.value}</div>`;
+                        errorMetrics.appendChild(card);
+                    });
+                }
+                
+                // Display recent evaluations
+                if (data.recent_evaluations) {
+                    const tbody = document.querySelector('#evaluationsTable tbody');
+                    tbody.innerHTML = '';
+                    
+                    data.recent_evaluations.forEach(e => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${new Date(e.timestamp).toLocaleString()}</td>
+                            <td>${e.model_type}</td>
+                            <td>${e.rmse.toFixed(4)}</td>
+                            <td>${e.mae.toFixed(4)}</td>
+                            <td>${e.mape.toFixed(2)}%</td>
+                        `;
+                    });
+                }
+                
+                showAlert('success', 'Monitoring dashboard loaded successfully');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error loading monitoring dashboard: ' + error.message);
+            }
+        }
+        
+        // Evaluate predictions
+        async function evaluatePredictions() {
+            const symbol = document.getElementById('monitoringSymbol').value;
+            
+            try {
+                const response = await fetch('/api/evaluate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({symbol: symbol})
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('success', `Evaluated ${data.evaluations_performed} predictions`);
+                    loadMonitoringDashboard();
+                } else {
+                    showAlert('warning', data.error || 'No predictions to evaluate');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error evaluating predictions: ' + error.message);
+            }
+        }
+        
+        // Load portfolio summary
+        async function loadPortfolioSummary() {
+            try {
+                const response = await fetch('/api/portfolio/summary');
+                const data = await response.json();
+                
+                if (!data.success) {
+                    showAlert('warning', 'Unable to load portfolio');
+                    return;
+                }
+                
+                // Display portfolio metrics
+                const metricsGrid = document.getElementById('portfolioMetricsGrid');
+                metricsGrid.innerHTML = '';
+                
+                const metrics = data.metrics;
+                const cards = [
+                    {title: 'Total Value', value: '$' + metrics.current_value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})},
+                    {title: 'Cash', value: '$' + metrics.cash.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})},
+                    {title: 'Total Return', value: metrics.total_return.toFixed(2) + '%', className: metrics.total_return >= 0 ? 'positive' : 'negative'},
+                    {title: 'Positions', value: metrics.number_of_positions},
+                    {title: 'Sharpe Ratio', value: metrics.sharpe_ratio.toFixed(2)},
+                    {title: 'Win Rate', value: metrics.win_rate.toFixed(1) + '%'}
+                ];
+                
+                cards.forEach(c => {
+                    const card = document.createElement('div');
+                    card.className = 'metric-card';
+                    const valueClass = c.className ? `class="${c.className}"` : '';
+                    card.innerHTML = `<h4>${c.title}</h4><div class="value" ${valueClass}>${c.value}</div>`;
+                    metricsGrid.appendChild(card);
+                });
+                
+                // Display positions
+                const positionsTable = document.querySelector('#positionsTable tbody');
+                positionsTable.innerHTML = '';
+                
+                data.positions.forEach(p => {
+                    const row = positionsTable.insertRow();
+                    const pnlClass = p.pnl >= 0 ? 'positive' : 'negative';
+                    row.innerHTML = `
+                        <td>${p.symbol}</td>
+                        <td>${p.shares}</td>
+                        <td>$${p.avg_price.toFixed(2)}</td>
+                        <td>$${p.current_price.toFixed(2)}</td>
+                        <td>$${p.current_value.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                        <td class="${pnlClass}">$${p.pnl.toFixed(2)}</td>
+                        <td class="${pnlClass}">${p.pnl_percent.toFixed(2)}%</td>
+                        <td><button onclick="sellPosition('${p.symbol}')" class="danger">Sell</button></td>
+                    `;
+                });
+                
+                // Display recent transactions
+                const transactionsTable = document.querySelector('#transactionsTable tbody');
+                transactionsTable.innerHTML = '';
+                
+                data.recent_transactions.forEach(t => {
+                    const row = transactionsTable.insertRow();
+                    row.innerHTML = `
+                        <td>${new Date(t.timestamp).toLocaleString()}</td>
+                        <td>${t.symbol}</td>
+                        <td>${t.action.toUpperCase()}</td>
+                        <td>${t.shares}</td>
+                        <td>$${t.price.toFixed(2)}</td>
+                        <td>$${t.total.toFixed(2)}</td>
+                        <td>${t.reason}</td>
+                    `;
+                });
+                
+                // Load portfolio history
+                loadPortfolioHistory();
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error loading portfolio: ' + error.message);
+            }
+        }
+        
+        // Load portfolio history
+        async function loadPortfolioHistory() {
+            try {
+                const response = await fetch('/api/portfolio/history?limit=100');
+                const data = await response.json();
+                
+                if (data.success && data.history.length > 0) {
+                    const timestamps = data.history.map(h => h.timestamp);
+                    const values = data.history.map(h => h.total_value);
+                    
+                    const trace = {
+                        x: timestamps,
+                        y: values,
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: 'Portfolio Value',
+                        line: {color: '#667eea', width: 2}
+                    };
+                    
+                    const layout = {
+                        title: 'Portfolio Value Over Time',
+                        xaxis: {title: 'Time'},
+                        yaxis: {title: 'Value ($)'}
+                    };
+                    
+                    Plotly.newPlot('portfolioHistoryChart', [trace], layout);
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        // Execute trade
+        async function executeTrade(action) {
+            const symbol = document.getElementById('tradeSymbol').value;
+            const shares = parseInt(document.getElementById('tradeShares').value);
+            
+            if (action !== 'auto' && (!shares || shares <= 0)) {
+                showAlert('error', 'Invalid number of shares');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/portfolio/trade', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        symbol: symbol,
+                        action: action,
+                        shares: shares
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('success', `Trade executed: ${data.action.toUpperCase()} ${data.details.shares || shares} shares at $${data.details.price?.toFixed(2) || 'N/A'}`);
+                    loadPortfolioSummary();
+                } else {
+                    showAlert('error', data.error || 'Trade failed');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error executing trade: ' + error.message);
+            }
+        }
+        
+        // Sell position
+        function sellPosition(symbol) {
+            document.getElementById('tradeSymbol').value = symbol;
+            switchTab('portfolio');
+            showAlert('info', `Ready to sell ${symbol}. Review position and click Sell.`);
+        }
+        
+        // Load model comparison
+        async function loadModelComparison() {
+            const symbol = document.getElementById('comparisonSymbol').value;
+            
+            try {
+                const response = await fetch(`/api/model_comparison?symbol=${symbol}`);
+                const data = await response.json();
+                
+                if (!data.success) {
+                    showAlert('warning', data.message || 'No comparison data available');
+                    return;
+                }
+                
+                const tbody = document.querySelector('#comparisonTable tbody');
+                tbody.innerHTML = '';
+                
+                data.comparison.forEach(c => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${c.model}</td>
+                        <td>${c.rmse.toFixed(4)}</td>
+                        <td>${c.mae.toFixed(4)}</td>
+                        <td>${c.mape.toFixed(2)}%</td>
+                        <td>${new Date(c.last_updated).toLocaleString()}</td>
+                    `;
+                });
+                
+                showAlert('success', 'Model comparison loaded');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error loading comparison: ' + error.message);
+            }
+        }
+        
+        // Show alert
+        function showAlert(type, message) {
+            const alert = document.getElementById('alert');
+            alert.className = `alert ${type} active`;
+            alert.textContent = message;
+            
+            setTimeout(() => {
+                alert.classList.remove('active');
+            }, 5000);
+        }
     </script>
 </body>
 </html>
