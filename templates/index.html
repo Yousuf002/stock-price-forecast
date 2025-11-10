@@ -460,6 +460,34 @@
                 <div class="metrics-grid" id="portfolioMetricsGrid"></div>
             </div>
             
+            <!-- NEW: Demo Mode Section -->
+            <div class="trading-panel" style="background: #fff3cd; border: 2px solid #ffc107; margin: 20px 0;">
+                <h3>🎮 Demo Mode - Simulate Price Changes</h3>
+                <p style="color: #856404; margin-bottom: 15px;">
+                    <strong>Note:</strong> This simulates price changes for testing. Use this to see how the portfolio reacts to market movements.
+                </p>
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Select Symbol</label>
+                        <select id="demoSymbol">
+                            <option value="">-- Select a position --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Price Change (%)</label>
+                        <input type="number" id="demoChangePercent" value="5" step="0.5" placeholder="e.g. 5 for +5%, -3 for -3%">
+                    </div>
+                </div>
+                
+                <div class="trading-actions">
+                    <button onclick="simulatePriceChange(5)" class="success">📈 Simulate +5% Gain</button>
+                    <button onclick="simulatePriceChange(-5)" class="danger">📉 Simulate -5% Loss</button>
+                    <button onclick="simulatePriceChange(10)" style="background: #28a745;">📈 Simulate +10% Gain</button>
+                    <button onclick="simulateCustomPriceChange()" style="background: #6c757d;">🎲 Custom Change</button>
+                </div>
+            </div>
+            
             <h3 style="margin-top: 30px;">Current Positions</h3>
             <table id="positionsTable">
                 <thead>
@@ -822,10 +850,11 @@
             }
         }
         
-        // Load portfolio summary
-        async function loadPortfolioSummary() {
+        // Load portfolio summary - UPDATED to accept skipFetch parameter
+        async function loadPortfolioSummary(skipFetch = false) {
             try {
-                const response = await fetch('/api/portfolio/summary');
+                const url = skipFetch ? '/api/portfolio/summary?skip_fetch=true' : '/api/portfolio/summary';
+                const response = await fetch(url);
                 const data = await response.json();
                 
                 if (!data.success) {
@@ -859,6 +888,10 @@
                 const positionsTable = document.querySelector('#positionsTable tbody');
                 positionsTable.innerHTML = '';
                 
+                // NEW: Update demo symbol dropdown
+                const demoSymbol = document.getElementById('demoSymbol');
+                demoSymbol.innerHTML = '<option value="">-- Select a position --</option>';
+                
                 data.positions.forEach(p => {
                     const row = positionsTable.insertRow();
                     const pnlClass = p.pnl >= 0 ? 'positive' : 'negative';
@@ -872,6 +905,12 @@
                         <td class="${pnlClass}">${p.pnl_percent.toFixed(2)}%</td>
                         <td><button onclick="sellPosition('${p.symbol}')" class="danger">Sell</button></td>
                     `;
+                    
+                    // NEW: Add to demo dropdown
+                    const option = document.createElement('option');
+                    option.value = p.symbol;
+                    option.textContent = `${p.symbol} (Current: $${p.current_price.toFixed(2)})`;
+                    demoSymbol.appendChild(option);
                 });
                 
                 // Display recent transactions
@@ -1020,6 +1059,108 @@
             setTimeout(() => {
                 alert.classList.remove('active');
             }, 5000);
+        }
+        
+        // NEW: Simulate price change with preset value - UPDATED
+        async function simulatePriceChange(changePercent) {
+            const symbolSelect = document.getElementById('demoSymbol');
+            const symbol = symbolSelect.value;
+            
+            if (!symbol) {
+                showAlert('warning', 'Please select a symbol from your positions first');
+                return;
+            }
+            
+            try {
+                showAlert('info', `Simulating ${changePercent > 0 ? '+' : ''}${changePercent}% price change for ${symbol}...`);
+                
+                const response = await fetch('/api/portfolio/simulate_price_change', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        symbol: symbol,
+                        change_percent: changePercent
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show detailed success message with P/L
+                    const pnlText = data.position.pnl >= 0 ? 
+                        `+$${data.position.pnl.toFixed(2)}` : 
+                        `-$${Math.abs(data.position.pnl).toFixed(2)}`;
+                    
+                    showAlert('success', 
+                        `✓ Price simulated! ${symbol}: $${data.old_price.toFixed(2)} → $${data.new_price.toFixed(2)} (${changePercent > 0 ? '+' : ''}${changePercent}%) | P/L: ${pnlText} (${data.position.pnl_percent.toFixed(2)}%)`
+                    );
+                    
+                    // Refresh portfolio WITHOUT fetching fresh prices (use cached/simulated prices)
+                    setTimeout(() => {
+                        loadPortfolioSummary(true);  // Pass true to skip fresh fetching
+                    }, 500);
+                } else {
+                    showAlert('error', data.error || 'Simulation failed');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error simulating price change: ' + error.message);
+            }
+        }
+        
+        // NEW: Simulate custom price change - UPDATED
+        async function simulateCustomPriceChange() {
+            const symbolSelect = document.getElementById('demoSymbol');
+            const symbol = symbolSelect.value;
+            const changePercent = parseFloat(document.getElementById('demoChangePercent').value);
+            
+            if (!symbol) {
+                showAlert('warning', 'Please select a symbol from your positions first');
+                return;
+            }
+            
+            if (isNaN(changePercent)) {
+                showAlert('error', 'Please enter a valid percentage');
+                return;
+            }
+            
+            try {
+                showAlert('info', `Simulating ${changePercent > 0 ? '+' : ''}${changePercent}% price change for ${symbol}...`);
+                
+                const response = await fetch('/api/portfolio/simulate_price_change', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        symbol: symbol,
+                        change_percent: changePercent
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show detailed success message with P/L
+                    const pnlText = data.position.pnl >= 0 ? 
+                        `+$${data.position.pnl.toFixed(2)}` : 
+                        `-$${Math.abs(data.position.pnl).toFixed(2)}`;
+                    
+                    showAlert('success', 
+                        `✓ Price simulated! ${symbol}: $${data.old_price.toFixed(2)} → $${data.new_price.toFixed(2)} (${changePercent > 0 ? '+' : ''}${changePercent}%) | P/L: ${pnlText} (${data.position.pnl_percent.toFixed(2)}%)`
+                    );
+                    
+                    // Refresh portfolio WITHOUT fetching fresh prices (use cached/simulated prices)
+                    setTimeout(() => {
+                        loadPortfolioSummary(true);  // Pass true to skip fresh fetching
+                    }, 500);
+                } else {
+                    showAlert('error', data.error || 'Simulation failed');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('error', 'Error simulating price change: ' + error.message);
+            }
         }
     </script>
 </body>

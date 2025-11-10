@@ -56,7 +56,37 @@ class PortfolioManager:
         print(f"Portfolio initialized with ${initial_capital:,.2f}")
         self.save_portfolio_state()
     
-    
+    def get_current_price_safe(self, symbol, database):
+        """
+        Safely get current price for a symbol
+        
+        Args:
+            symbol: Stock symbol
+            database: Database instance
+        
+        Returns:
+            Current price or last known price
+        """
+        try:
+            # Try to get from database first
+            data = database.get_historical_data(symbol, days=1)
+            if data is not None and len(data) > 0:
+                return float(data['Close'].iloc[-1])
+            
+            # Fallback: use a reasonable default based on symbol
+            defaults = {
+                'AAPL': 150.0,
+                'GOOGL': 140.0,
+                'MSFT': 380.0,
+                'TSLA': 240.0,
+                'AMZN': 145.0,
+                'BTC-USD': 50000.0,
+                'ETH-USD': 3000.0
+            }
+            return defaults.get(symbol, 100.0)
+        except Exception as e:
+            print(f"Error getting price for {symbol}: {e}")
+            return 100.0
     def get_portfolio_value(self, current_prices):
         """
         Calculate total portfolio value
@@ -407,7 +437,21 @@ class PortfolioManager:
         
         return metrics
     
-    
+    def simulate_price_change(self, symbol, current_price, change_percent):
+        """
+        Simulate price movement for demonstration
+        
+        Args:
+            symbol: Stock symbol
+            current_price: Current price
+            change_percent: Percentage change (e.g., 5 for +5%, -3 for -3%)
+        
+        Returns:
+            New simulated price
+        """
+        new_price = current_price * (1 + change_percent / 100)
+        print(f"📊 Simulated price change: {symbol} ${current_price:.2f} → ${new_price:.2f} ({change_percent:+.1f}%)")
+        return new_price
     def record_portfolio_snapshot(self, current_prices, timestamp=None):
         """
         Record current portfolio state

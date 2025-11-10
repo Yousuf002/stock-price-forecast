@@ -1,8 +1,329 @@
 {
   "initial_capital": 100000.0,
-  "cash": 100000.0,
+  "cash": 101690.61025269656,
   "positions": {},
-  "transaction_history": [],
-  "portfolio_history": [],
-  "last_updated": "2025-11-10T16:04:26.837364"
+  "transaction_history": [
+    {
+      "timestamp": "2025-11-10T17:48:03.680959",
+      "symbol": "AAPL",
+      "action": "buy",
+      "shares": 10,
+      "price": 281.8410140991211,
+      "total": 2818.410140991211,
+      "reason": "Manual buy",
+      "cash_after": 97181.58985900879
+    },
+    {
+      "timestamp": "2025-11-10T17:49:45.012373",
+      "symbol": "AAPL",
+      "action": "buy",
+      "shares": 10,
+      "price": 374.19256379151545,
+      "total": 3741.9256379151548,
+      "reason": "Manual buy",
+      "cash_after": 93439.66422109364
+    },
+    {
+      "timestamp": "2025-11-10T17:50:43.007837",
+      "symbol": "AAPL",
+      "action": "sell",
+      "shares": 10,
+      "price": 412.5473015801458,
+      "total": 4125.473015801458,
+      "reason": "Manual sell",
+      "cash_after": 97565.1372368951
+    },
+    {
+      "timestamp": "2025-11-10T17:50:47.843849",
+      "symbol": "AAPL",
+      "action": "sell",
+      "shares": 10,
+      "price": 412.5473015801458,
+      "total": 4125.473015801458,
+      "reason": "Manual sell",
+      "cash_after": 101690.61025269656
+    }
+  ],
+  "portfolio_history": [
+    {
+      "timestamp": "2025-11-10T17:48:03.686179",
+      "total_value": 100000.0,
+      "cash": 97181.58985900879,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 281.8410140991211,
+          "current_price": 281.8410140991211,
+          "current_value": 2818.410140991211
+        }
+      },
+      "metrics": {
+        "current_value": 100000.0,
+        "cash": 97181.58985900879,
+        "positions_value": 2818.410140991211,
+        "total_return": 0.0,
+        "total_return_dollars": 0.0,
+        "avg_daily_return": 0,
+        "volatility": 0,
+        "sharpe_ratio": 0,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 1
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:48:23.364731",
+      "total_value": 100140.92050704957,
+      "cash": 97181.58985900879,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 281.8410140991211,
+          "current_price": 295.93306480407716,
+          "current_value": 2959.330648040772
+        }
+      },
+      "metrics": {
+        "current_value": 100140.92050704957,
+        "cash": 97181.58985900879,
+        "positions_value": 2959.3306480407773,
+        "total_return": 0.14092050704956638,
+        "total_return_dollars": 140.92050704956637,
+        "avg_daily_return": 0,
+        "volatility": 0,
+        "sharpe_ratio": 0,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 1
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:48:32.730091",
+      "total_value": 100436.85357185364,
+      "cash": 97181.58985900879,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 281.8410140991211,
+          "current_price": 325.5263712844849,
+          "current_value": 3255.263712844849
+        }
+      },
+      "metrics": {
+        "current_value": 100436.85357185364,
+        "cash": 97181.58985900879,
+        "positions_value": 3255.263712844855,
+        "total_return": 0.4368535718536441,
+        "total_return_dollars": 436.8535718536441,
+        "avg_daily_return": 0.14092050704956638,
+        "volatility": 0.0,
+        "sharpe_ratio": 0,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 1
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:48:37.834650",
+      "total_value": 100762.37994313812,
+      "cash": 97181.58985900879,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 281.8410140991211,
+          "current_price": 358.07900841293343,
+          "current_value": 3580.7900841293344
+        }
+      },
+      "metrics": {
+        "current_value": 100762.37994313812,
+        "cash": 97181.58985900879,
+        "positions_value": 3580.7900841293304,
+        "total_return": 0.7623799431381194,
+        "total_return_dollars": 762.3799431381194,
+        "avg_daily_return": 0.2182185641662582,
+        "volatility": 0.07729805711669184,
+        "sharpe_ratio": 2.8230795482586046,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 1
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:49:17.914493",
+      "total_value": 100583.34043893166,
+      "cash": 97181.58985900879,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 281.8410140991211,
+          "current_price": 340.1750579922867,
+          "current_value": 3401.7505799228675
+        }
+      },
+      "metrics": {
+        "current_value": 100583.34043893166,
+        "cash": 97181.58985900879,
+        "positions_value": 3401.7505799228675,
+        "total_return": 0.5833404389316565,
+        "total_return_dollars": 583.3404389316565,
+        "avg_daily_return": 0.2535158704649938,
+        "volatility": 0.08046816815716892,
+        "sharpe_ratio": 3.1505112676335734,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 1
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:49:22.878359",
+      "total_value": 100923.51549692394,
+      "cash": 97181.58985900879,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 281.8410140991211,
+          "current_price": 374.19256379151545,
+          "current_value": 3741.9256379151548
+        }
+      },
+      "metrics": {
+        "current_value": 100923.51549692394,
+        "cash": 97181.58985900879,
+        "positions_value": 3741.9256379151484,
+        "total_return": 0.9235154969239375,
+        "total_return_dollars": 923.5154969239375,
+        "avg_daily_return": 0.14571568525059564,
+        "volatility": 0.19929622264785513,
+        "sharpe_ratio": 0.7311512647586241,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 1
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:49:45.015196",
+      "total_value": 100923.51549692395,
+      "cash": 93439.66422109364,
+      "positions": {
+        "AAPL": {
+          "shares": 20,
+          "avg_price": 328.0167889453183,
+          "current_price": 374.19256379151545,
+          "current_value": 7483.8512758303095
+        }
+      },
+      "metrics": {
+        "current_value": 100923.51549692395,
+        "cash": 93439.66422109364,
+        "positions_value": 7483.851275830311,
+        "total_return": 0.9235154969239521,
+        "total_return_dollars": 923.515496923952,
+        "avg_daily_return": 0.18421298577349893,
+        "volatility": 0.19417352054171977,
+        "sharpe_ratio": 0.9487029192217755,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 2
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:50:11.986132",
+      "total_value": 101297.70806071546,
+      "cash": 93439.66422109364,
+      "positions": {
+        "AAPL": {
+          "shares": 20,
+          "avg_price": 328.0167889453183,
+          "current_price": 392.9021919810912,
+          "current_value": 7858.043839621824
+        }
+      },
+      "metrics": {
+        "current_value": 101297.70806071546,
+        "cash": 93439.66422109364,
+        "positions_value": 7858.043839621823,
+        "total_return": 1.2977080607154639,
+        "total_return_dollars": 1297.708060715464,
+        "avg_daily_return": 0.15351082147791817,
+        "volatility": 0.19008571188230383,
+        "sharpe_ratio": 0.8075873770721289,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 2
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:50:24.414165",
+      "total_value": 101690.61025269656,
+      "cash": 93439.66422109364,
+      "positions": {
+        "AAPL": {
+          "shares": 20,
+          "avg_price": 328.0167889453183,
+          "current_price": 412.5473015801458,
+          "current_value": 8250.946031602916
+        }
+      },
+      "metrics": {
+        "current_value": 101690.61025269656,
+        "cash": 93439.66422109364,
+        "positions_value": 8250.946031602914,
+        "total_return": 1.690610252696555,
+        "total_return_dollars": 1690.610252696555,
+        "avg_daily_return": 0.1845476269252604,
+        "volatility": 0.19170414909088154,
+        "sharpe_ratio": 0.9626689239666459,
+        "win_rate": 0,
+        "number_of_positions": 1,
+        "number_of_transactions": 2
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:50:43.010221",
+      "total_value": 101690.61025269656,
+      "cash": 97565.1372368951,
+      "positions": {
+        "AAPL": {
+          "shares": 10,
+          "avg_price": 328.0167889453183,
+          "current_price": 412.5473015801458,
+          "current_value": 4125.473015801458
+        }
+      },
+      "metrics": {
+        "current_value": 101690.61025269656,
+        "cash": 97565.1372368951,
+        "positions_value": 4125.473015801457,
+        "total_return": 1.690610252696555,
+        "total_return_dollars": 1690.610252696555,
+        "avg_daily_return": 0.2099627719922538,
+        "volatility": 0.19151547684915915,
+        "sharpe_ratio": 1.0963227382276999,
+        "win_rate": 0.0,
+        "number_of_positions": 1,
+        "number_of_transactions": 3
+      }
+    },
+    {
+      "timestamp": "2025-11-10T17:50:47.846399",
+      "total_value": 101690.61025269656,
+      "cash": 101690.61025269656,
+      "positions": {},
+      "metrics": {
+        "current_value": 101690.61025269656,
+        "cash": 101690.61025269656,
+        "positions_value": 0.0,
+        "total_return": 1.690610252696555,
+        "total_return_dollars": 1690.610252696555,
+        "avg_daily_return": 0.1866335751042256,
+        "volatility": 0.1922416089074123,
+        "sharpe_ratio": 0.9708281998103353,
+        "win_rate": 0.0,
+        "number_of_positions": 0,
+        "number_of_transactions": 4
+      }
+    }
+  ],
+  "last_updated": "2025-11-10T17:50:47.846592"
 }

@@ -1,16 +1,3 @@
-"""
-===============================================================================
-ASSIGNMENT 3: Enhanced Front-end + Adaptive Learning + Portfolio Management
-===============================================================================
-This file implements:
-- Original forecasting functionality
-- Adaptive and continuous learning (incremental updates, fine-tuning)
-- Continuous evaluation and monitoring
-- Portfolio management with automated trading
-- Enhanced visualization with error overlays
-===============================================================================
-"""
-
 from flask import Flask, render_template, request, jsonify
 import json
 import os
@@ -30,10 +17,17 @@ from database import Database
 from models import ForecastingModels
 from data_fetcher import DataFetcher
 
-# ASSIGNMENT 3: Import new modules
-from adaptive_models import AdaptiveModelManager
-from continuous_evaluation import ContinuousEvaluator, PerformanceMonitor
-from portfolio_manager import PortfolioManager
+# Import new modules - with error handling
+try:
+    from adaptive_models import AdaptiveModelManager
+    from continuous_evaluation import ContinuousEvaluator, PerformanceMonitor
+    from portfolio_manager import PortfolioManager
+    ENHANCED_FEATURES = True
+    print("✓ Enhanced features loaded successfully")
+except ImportError as e:
+    ENHANCED_FEATURES = False
+    print(f"⚠️  Enhanced features not available: {e}")
+    print("  Some features will be disabled")
 
 # Initialize Flask application
 app = Flask(__name__)
@@ -43,30 +37,35 @@ db = Database()
 forecaster = ForecastingModels()
 data_fetcher = DataFetcher()
 
-# ASSIGNMENT 3: Initialize adaptive components
-adaptive_manager = AdaptiveModelManager(models_dir='models')
-evaluator = ContinuousEvaluator(evaluation_dir='evaluations')
-performance_monitor = PerformanceMonitor()
-
-# ASSIGNMENT 3: Initialize portfolio
-portfolio = PortfolioManager(initial_capital=100000.0, portfolio_dir='portfolio_data')
-# Try to load saved portfolio state
-portfolio.load_portfolio_state()
+# Initialize enhanced components if available
+if ENHANCED_FEATURES:
+    adaptive_manager = AdaptiveModelManager(models_dir='models')
+    evaluator = ContinuousEvaluator(evaluation_dir='evaluations')
+    performance_monitor = PerformanceMonitor()
+    portfolio = PortfolioManager(initial_capital=100000.0, portfolio_dir='portfolio_data')
+    portfolio.load_portfolio_state()
+else:
+    adaptive_manager = None
+    evaluator = None
+    performance_monitor = None
+    portfolio = None
 
 
 @app.route('/')
 def index():
-    """
-    Main route - render enhanced interface
-    """
+    """Main route - render interface"""
+    # Try enhanced template first, fallback to original
+    if ENHANCED_FEATURES:
+        try:
+            return render_template('index_enhanced.html')
+        except:
+            pass
     return render_template('index.html')
 
 
 @app.route('/api/instruments', methods=['GET'])
 def get_instruments():
-    """
-    API endpoint to get available financial instruments
-    """
+    """API endpoint to get available financial instruments"""
     instruments = {
         'stocks': ['AAPL', 'GOOGL', 'MSFT', 'TSLA', 'AMZN'],
         'crypto': ['BTC-USD', 'ETH-USD', 'ADA-USD', 'SOL-USD'],
@@ -75,22 +74,23 @@ def get_instruments():
     return jsonify(instruments)
 
 
+@app.route('/api/forecast', methods=['POST'])
 @app.route('/api/forecast_adaptive', methods=['POST'])
-def generate_adaptive_forecast():
-    """
-    ASSIGNMENT 3: Generate forecast using adaptive learning
-    Implements incremental updates and fine-tuning
-    """
+def generate_forecast():
+    """Generate forecast - supports both adaptive and original"""
     try:
         data = request.json
         symbol = data.get('symbol')
         horizon = data.get('horizon')
-        model_type = data.get('model', 'adaptive_ensemble')
-        use_adaptive = data.get('use_adaptive', True)
+        model_type = data.get('model', 'ensemble')
+        use_adaptive = data.get('use_adaptive', False) and ENHANCED_FEATURES
         
-        print(f"Generating adaptive forecast for {symbol} with {horizon} horizon")
+        print(f"\n{'='*60}")
+        print(f"Generating forecast for {symbol} ({horizon})")
+        print(f"Model: {model_type}, Adaptive: {use_adaptive}")
+        print(f"{'='*60}")
         
-        # Get or fetch historical data
+        # Get historical data
         historical_data = db.get_historical_data(symbol, days=90)
         using_synthetic = False
         
@@ -113,42 +113,63 @@ def generate_adaptive_forecast():
         }
         periods_ahead = horizon_map.get(horizon, 24)
         
-        # ASSIGNMENT 3: Use adaptive models if enabled
-        if use_adaptive and model_type == 'adaptive_ensemble':
-            print("Using adaptive ensemble with incremental learning...")
-            forecast, metrics, weights = adaptive_manager.adaptive_ensemble(
-                symbol, historical_data, periods_ahead
-            )
+        # Generate forecast using appropriate method
+        if use_adaptive and adaptive_manager:
+            print("Using ADAPTIVE models...")
             
-            if forecast is None:
-                return jsonify({'error': 'Adaptive ensemble failed'}), 500
+            if model_type == 'adaptive_ensemble':
+                forecast, metrics, weights = adaptive_manager.adaptive_ensemble(
+                    symbol, historical_data, periods_ahead
+                )
+                final_forecast = forecast
+                
+            elif model_type == 'lstm':
+                forecast, metrics, version = adaptive_manager.fine_tune_lstm(
+                    symbol, historical_data, periods_ahead
+                )
+                final_forecast = forecast
+                
+            elif model_type == 'arima':
+                forecast, metrics, version = adaptive_manager.incremental_arima_update(
+                    symbol, historical_data, periods_ahead
+                )
+                final_forecast = forecast
+            else:
+                final_forecast, metrics = forecaster.forecast_moving_average(
+                    historical_data, periods_ahead
+                )
             
-            final_forecast = forecast
-            
-        elif use_adaptive and model_type == 'lstm':
-            print("Using fine-tuned LSTM...")
-            forecast, metrics, version = adaptive_manager.fine_tune_lstm(
-                symbol, historical_data, periods_ahead
-            )
-            final_forecast = forecast
-            
-        elif use_adaptive and model_type == 'arima':
-            print("Using incremental ARIMA...")
-            forecast, metrics, version = adaptive_manager.incremental_arima_update(
-                symbol, historical_data, periods_ahead
-            )
-            final_forecast = forecast
-            
+            # Register prediction for evaluation
+            if evaluator and final_forecast is not None:
+                last_date = pd.to_datetime(historical_data.index[-1])
+                forecast_dates = pd.date_range(
+                    start=last_date + timedelta(hours=1),
+                    periods=periods_ahead,
+                    freq='H'
+                )
+                
+                prediction_data = {
+                    'timestamp': datetime.now().isoformat(),
+                    'forecast_timestamps': [d.isoformat() for d in forecast_dates],
+                    'predicted_values': final_forecast.tolist() if hasattr(final_forecast, 'tolist') else list(final_forecast),
+                    'model_type': model_type,
+                    'horizon': horizon
+                }
+                
+                evaluator.register_prediction(symbol, prediction_data)
+                print(f"✓ Prediction registered for evaluation")
+        
         else:
-            # Use original models
+            print("Using ORIGINAL models...")
+            
             if model_type == 'ensemble':
                 arima_forecast, arima_metrics = forecaster.forecast_arima(historical_data, periods_ahead)
                 lstm_forecast, lstm_metrics = forecaster.forecast_lstm(historical_data, periods_ahead)
                 final_forecast = (arima_forecast * 0.5 + lstm_forecast * 0.5)
                 metrics = {
-                    'arima_rmse': arima_metrics.get('rmse', 0),
-                    'lstm_rmse': lstm_metrics.get('rmse', 0),
-                    'ensemble_used': True
+                    'rmse': (arima_metrics['rmse'] + lstm_metrics['rmse']) / 2,
+                    'mae': (arima_metrics['mae'] + lstm_metrics['mae']) / 2,
+                    'mape': (arima_metrics['mape'] + lstm_metrics['mape']) / 2
                 }
             elif model_type == 'arima':
                 final_forecast, metrics = forecaster.forecast_arima(historical_data, periods_ahead)
@@ -157,24 +178,9 @@ def generate_adaptive_forecast():
             else:
                 final_forecast, metrics = forecaster.forecast_moving_average(historical_data, periods_ahead)
         
-        # Store prediction for continuous evaluation
-        last_date = pd.to_datetime(historical_data.index[-1])
-        forecast_dates = pd.date_range(
-            start=last_date + timedelta(hours=1),
-            periods=periods_ahead,
-            freq='H'
-        )
-        
-        prediction_data = {
-            'timestamp': datetime.now().isoformat(),
-            'forecast_timestamps': [d.isoformat() for d in forecast_dates],
-            'predicted_values': final_forecast.tolist() if hasattr(final_forecast, 'tolist') else list(final_forecast),
-            'model_type': model_type,
-            'horizon': horizon
-        }
-        
-        # ASSIGNMENT 3: Register prediction for evaluation
-        evaluator.register_prediction(symbol, prediction_data)
+        # Check if forecast was generated
+        if final_forecast is None:
+            return jsonify({'error': 'Failed to generate forecast'}), 500
         
         # Store in database
         db.store_prediction({
@@ -182,12 +188,18 @@ def generate_adaptive_forecast():
             'model_type': model_type,
             'horizon': horizon,
             'timestamp': datetime.now().isoformat(),
-            'predictions': prediction_data['predicted_values'],
+            'predictions': final_forecast.tolist() if hasattr(final_forecast, 'tolist') else list(final_forecast),
             'metrics': metrics
         })
         
         # Prepare response
         display_data = historical_data.tail(60).copy()
+        last_date = pd.to_datetime(historical_data.index[-1])
+        forecast_dates = pd.date_range(
+            start=last_date + timedelta(hours=1),
+            periods=periods_ahead,
+            freq='H'
+        )
         
         response = {
             'success': True,
@@ -210,10 +222,13 @@ def generate_adaptive_forecast():
             'model': model_type
         }
         
+        print(f"✓ Forecast generated successfully")
+        print(f"{'='*60}\n")
+        
         return jsonify(response)
     
     except Exception as e:
-        print(f"Error in adaptive forecast: {str(e)}")
+        print(f"✗ Error in forecast: {str(e)}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
@@ -221,21 +236,29 @@ def generate_adaptive_forecast():
 
 @app.route('/api/evaluate', methods=['POST'])
 def evaluate_predictions():
-    """
-    ASSIGNMENT 3: Evaluate predictions against actual data
-    """
+    """Evaluate predictions against actual data"""
+    if not ENHANCED_FEATURES or not evaluator:
+        return jsonify({'error': 'Evaluation feature not available'}), 400
+    
     try:
         data = request.json
         symbol = data.get('symbol')
+        
+        print(f"\n{'='*60}")
+        print(f"Evaluating predictions for {symbol}")
+        print(f"{'='*60}")
         
         # Get recent actual data
         actual_data = db.get_historical_data(symbol, days=7)
         
         if actual_data is None:
-            return jsonify({'error': 'No actual data available for evaluation'}), 400
+            return jsonify({'error': 'No actual data available'}), 400
         
         # Perform evaluation
         eval_results = evaluator.evaluate_predictions(symbol, actual_data)
+        
+        print(f"✓ Evaluated {len(eval_results)} predictions")
+        print(f"{'='*60}\n")
         
         return jsonify({
             'success': True,
@@ -244,41 +267,84 @@ def evaluate_predictions():
         })
     
     except Exception as e:
-        print(f"Error in evaluation: {str(e)}")
+        print(f"✗ Error in evaluation: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/monitoring_dashboard', methods=['GET'])
 def get_monitoring_dashboard():
-    """
-    ASSIGNMENT 3: Get monitoring dashboard data
-    """
+    """Get monitoring dashboard data"""
+    if not ENHANCED_FEATURES or not evaluator:
+        return jsonify({'error': 'Monitoring feature not available'}), 400
+    
     try:
         symbol = request.args.get('symbol', 'AAPL')
         
+        print(f"\n{'='*60}")
+        print(f"Loading monitoring dashboard for {symbol}")
+        print(f"{'='*60}")
+        
         dashboard_data = evaluator.generate_monitoring_dashboard_data(symbol)
+        
+        print(f"✓ Dashboard data generated")
+        print(f"{'='*60}\n")
         
         return jsonify(dashboard_data)
     
     except Exception as e:
-        print(f"Error generating dashboard: {str(e)}")
+        print(f"✗ Error generating dashboard: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/portfolio/summary', methods=['GET'])
 def get_portfolio_summary():
-    """
-    ASSIGNMENT 3: Get portfolio summary
-    """
+    """Get portfolio summary"""
+    if not ENHANCED_FEATURES or not portfolio:
+        return jsonify({'error': 'Portfolio feature not available'}), 400
+    
     try:
-        # Get current prices for all positions
+        print(f"\n{'='*60}")
+        print(f"Loading portfolio summary")
+        print(f"{'='*60}")
+        
+        # NEW: Check if we should skip fresh fetching (for simulations)
+        skip_fetch = request.args.get('skip_fetch', 'false').lower() == 'true'
+        
+        # Get current prices
         current_prices = {}
         
+        # Fetch prices based on skip_fetch flag
         for symbol in portfolio.positions.keys():
-            # Try to get latest price from database
-            data = db.get_historical_data(symbol, days=1)
-            if data is not None and len(data) > 0:
-                current_prices[symbol] = float(data['Close'].iloc[-1])
+            try:
+                if skip_fetch:
+                    # Use database prices only (for simulations)
+                    print(f"  Using cached price for {symbol}...")
+                    data = db.get_historical_data(symbol, days=1)
+                    if data is not None and len(data) > 0:
+                        current_prices[symbol] = float(data['Close'].iloc[-1])
+                        print(f"    Cached price: ${current_prices[symbol]:.2f}")
+                else:
+                    # Fetch fresh prices (normal operation)
+                    print(f"  Fetching fresh price for {symbol}...")
+                    fresh_data = data_fetcher.fetch_data(symbol, period='1d', interval='1h')
+                    
+                    if fresh_data is not None and len(fresh_data) > 0:
+                        current_prices[symbol] = float(fresh_data['Close'].iloc[-1])
+                        db.store_historical_data(symbol, fresh_data)
+                        print(f"    Fresh price: ${current_prices[symbol]:.2f}")
+                    else:
+                        # Fallback to database
+                        data = db.get_historical_data(symbol, days=1)
+                        if data is not None and len(data) > 0:
+                            current_prices[symbol] = float(data['Close'].iloc[-1])
+            except Exception as e:
+                print(f"    Error fetching price for {symbol}: {e}")
+                if symbol in portfolio.positions:
+                    current_prices[symbol] = portfolio.positions[symbol]['avg_price']
         
         # Calculate metrics
         metrics = portfolio.calculate_portfolio_metrics(current_prices)
@@ -302,6 +368,11 @@ def get_portfolio_summary():
                 'pnl_percent': pnl_pct
             })
         
+        print(f"✓ Portfolio loaded: ${metrics['current_value']:,.2f}")
+        print(f"  Positions: {len(positions_detail)}")
+        print(f"  Transactions: {len(portfolio.transaction_history)}")
+        print(f"{'='*60}\n")
+        
         return jsonify({
             'success': True,
             'metrics': metrics,
@@ -311,63 +382,262 @@ def get_portfolio_summary():
         })
     
     except Exception as e:
-        print(f"Error getting portfolio summary: {str(e)}")
+        print(f"✗ Error getting portfolio: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
-
-@app.route('/api/portfolio/trade', methods=['POST'])
-def execute_portfolio_trade():
-    """
-    ASSIGNMENT 3: Execute a trade based on forecast
-    """
+@app.route('/api/portfolio/simulate_price_change', methods=['POST'])
+def simulate_price_change():
+    """Simulate price change for demo purposes"""
+    if not ENHANCED_FEATURES or not portfolio:
+        return jsonify({'error': 'Portfolio feature not available'}), 400
+    
     try:
         data = request.json
         symbol = data.get('symbol')
-        action = data.get('action')  # 'auto', 'buy', 'sell'
+        change_percent = data.get('change_percent', 5.0)
         
-        # Get current price
+        # Get current position
+        if symbol not in portfolio.positions:
+            return jsonify({'error': 'No position for this symbol'}), 400
+        
+        position = portfolio.positions[symbol]
+        
+        # NEW: Get the ACTUAL current price from database
         hist_data = db.get_historical_data(symbol, days=1)
-        if hist_data is None or len(hist_data) == 0:
-            return jsonify({'error': 'Cannot get current price'}), 400
+        if hist_data is not None and len(hist_data) > 0:
+            old_price = float(hist_data['Close'].iloc[-1])
+        else:
+            old_price = position['avg_price']
         
-        current_price = float(hist_data['Close'].iloc[-1])
+        new_price = old_price * (1 + change_percent / 100)
+        
+        print(f"\n📊 SIMULATING PRICE CHANGE FOR DEMO")
+        print(f"Symbol: {symbol}")
+        print(f"Old Price: ${old_price:.2f}")
+        print(f"New Price: ${new_price:.2f}")
+        print(f"Change: {change_percent:+.1f}%\n")
+        
+        # Create fake historical data with new price
+        from datetime import datetime
+        import pandas as pd
+        
+        fake_data = pd.DataFrame({
+            'Open': [new_price],
+            'High': [new_price * 1.01],
+            'Low': [new_price * 0.99],
+            'Close': [new_price],
+            'Volume': [1000000]
+        }, index=[datetime.now()])
+        
+        # Store in database
+        db.store_historical_data(symbol, fake_data)
+        
+        # NEW: Calculate updated portfolio metrics with new price
+        current_prices = {}
+        for s in portfolio.positions.keys():
+            if s == symbol:
+                current_prices[s] = new_price
+            else:
+                d = db.get_historical_data(s, days=1)
+                if d is not None and len(d) > 0:
+                    current_prices[s] = float(d['Close'].iloc[-1])
+        
+        # Record portfolio snapshot with new price
+        portfolio.record_portfolio_snapshot(current_prices)
+        
+        # Get updated position details
+        updated_position = portfolio.positions[symbol]
+        cost_basis = updated_position['shares'] * updated_position['avg_price']
+        current_value = updated_position['shares'] * new_price
+        pnl = current_value - cost_basis
+        pnl_pct = (pnl / cost_basis * 100) if cost_basis > 0 else 0
+        
+        # Get updated portfolio metrics
+        metrics = portfolio.calculate_portfolio_metrics(current_prices)
+        
+        print(f"✓ Price updated successfully")
+        print(f"  Position P/L: ${pnl:+,.2f} ({pnl_pct:+.2f}%)")
+        print(f"  Portfolio Value: ${metrics['current_value']:,.2f}\n")
+        
+        return jsonify({
+            'success': True,
+            'symbol': symbol,
+            'old_price': old_price,
+            'new_price': new_price,
+            'change_percent': change_percent,
+            'position': {
+                'shares': updated_position['shares'],
+                'avg_price': updated_position['avg_price'],
+                'current_value': current_value,
+                'pnl': pnl,
+                'pnl_percent': pnl_pct
+            },
+            'portfolio_metrics': metrics
+        })
+    
+    except Exception as e:
+        print(f"✗ Error in simulation: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+@app.route('/api/portfolio/trade', methods=['POST'])
+def execute_portfolio_trade():
+    """Execute a trade"""
+    if not ENHANCED_FEATURES or not portfolio:
+        return jsonify({'error': 'Portfolio feature not available'}), 400
+    
+    try:
+        data = request.json
+        symbol = data.get('symbol')
+        action = data.get('action')
+        shares = data.get('shares', 0)
+        
+        print(f"\n{'='*60}")
+        print(f"Executing trade: {action.upper()} {symbol}")
+        print(f"  Shares: {shares if action != 'auto' else 'auto-calculated'}")
+        print(f"{'='*60}")
+        
+        # Get current price - with better error handling
+        try:
+            hist_data = db.get_historical_data(symbol, days=1)
+            if hist_data is None or len(hist_data) == 0:
+                print(f"  No recent data in DB, fetching from external source...")
+                hist_data = data_fetcher.fetch_data(symbol, period='1d', interval='1h')
+                if hist_data is not None and len(hist_data) > 0:
+                    db.store_historical_data(symbol, hist_data)
+            
+            if hist_data is None or len(hist_data) == 0:
+                print(f"  ✗ Cannot get current price for {symbol}")
+                return jsonify({'error': f'Cannot get current price for {symbol}'}), 400
+            
+            current_price = float(hist_data['Close'].iloc[-1])
+            print(f"  Current price: ${current_price:.2f}")
+            
+        except Exception as e:
+            print(f"  ✗ Error getting price: {e}")
+            return jsonify({'error': f'Error getting price: {str(e)}'}), 400
         
         # Get current portfolio value
         current_prices = {symbol: current_price}
         for s in portfolio.positions.keys():
             if s != symbol:
-                d = db.get_historical_data(s, days=1)
-                if d is not None and len(d) > 0:
-                    current_prices[s] = float(d['Close'].iloc[-1])
+                try:
+                    d = db.get_historical_data(s, days=1)
+                    if d is not None and len(d) > 0:
+                        current_prices[s] = float(d['Close'].iloc[-1])
+                except:
+                    pass
         
         current_value = portfolio.get_portfolio_value(current_prices)
+        print(f"  Portfolio value: ${current_value:,.2f}")
+        print(f"  Available cash: ${portfolio.cash:,.2f}")
         
         if action == 'auto':
-            # Use latest forecast to generate signal
+            # Use latest forecast for signal
+            print(f"  Looking for recent forecast...")
             recent_preds = db.get_recent_predictions(symbol, limit=1)
+            
             if not recent_preds:
-                return jsonify({'error': 'No recent forecast available'}), 400
+                print(f"  ✗ No recent forecast available")
+                return jsonify({'error': 'No recent forecast available. Generate a forecast first.'}), 400
             
             forecast_prices = recent_preds[0]['predictions']
+            print(f"  Found forecast with {len(forecast_prices)} predictions")
+            print(f"  Forecast range: ${min(forecast_prices):.2f} - ${max(forecast_prices):.2f}")
             
-            action_taken, details = portfolio.execute_trading_strategy(
-                symbol, current_price, forecast_prices, current_value
-            )
+            # Generate trading signal
+            signal = portfolio.generate_trading_signal(symbol, current_price, forecast_prices)
+            print(f"  Signal: {signal['action']} (reason: {signal['reason']})")
             
-            portfolio.record_portfolio_snapshot(current_prices)
+            if signal['action'] == 'hold':
+                return jsonify({
+                    'success': True,
+                    'action': 'hold',
+                    'details': {
+                        'reason': signal['reason'],
+                        'message': 'No trade executed - signal suggests holding'
+                    }
+                })
             
-            return jsonify({
-                'success': True,
-                'action': action_taken,
-                'details': details
-            })
+            # Execute the signal
+            if signal['action'] == 'buy':
+                max_investment = current_value * portfolio.max_position_size
+                available_cash = min(portfolio.cash, max_investment)
+                shares_to_buy = int(available_cash / current_price)
+                
+                if shares_to_buy <= 0:
+                    print(f"  ✗ Insufficient cash to buy")
+                    return jsonify({
+                        'success': False,
+                        'error': 'Insufficient cash to buy shares'
+                    }), 400
+                
+                print(f"  Buying {shares_to_buy} shares...")
+                success = portfolio.execute_trade(
+                    symbol, 'buy', shares_to_buy, current_price,
+                    reason=signal['reason']
+                )
+                
+                if success:
+                    portfolio.record_portfolio_snapshot(current_prices)
+                    print(f"  ✓ BUY executed successfully")
+                    print(f"{'='*60}\n")
+                    
+                    return jsonify({
+                        'success': True,
+                        'action': 'buy',
+                        'details': {
+                            'shares': shares_to_buy,
+                            'price': current_price,
+                            'total': shares_to_buy * current_price,
+                            'reason': signal['reason']
+                        }
+                    })
+                else:
+                    print(f"  ✗ BUY failed")
+                    return jsonify({'error': 'Trade execution failed'}), 400
+            
+            elif signal['action'] == 'sell':
+                if symbol not in portfolio.positions:
+                    print(f"  ✗ No position to sell")
+                    return jsonify({'error': 'No position to sell'}), 400
+                
+                shares_to_sell = portfolio.positions[symbol]['shares']
+                print(f"  Selling {shares_to_sell} shares...")
+                
+                success = portfolio.execute_trade(
+                    symbol, 'sell', shares_to_sell, current_price,
+                    reason=signal['reason']
+                )
+                
+                if success:
+                    portfolio.record_portfolio_snapshot(current_prices)
+                    print(f"  ✓ SELL executed successfully")
+                    print(f"{'='*60}\n")
+                    
+                    return jsonify({
+                        'success': True,
+                        'action': 'sell',
+                        'details': {
+                            'shares': shares_to_sell,
+                            'price': current_price,
+                            'total': shares_to_sell * current_price,
+                            'reason': signal['reason']
+                        }
+                    })
+                else:
+                    print(f"  ✗ SELL failed")
+                    return jsonify({'error': 'Trade execution failed'}), 400
         
         else:
             # Manual trade
-            shares = data.get('shares', 0)
-            
             if shares <= 0:
+                print(f"  ✗ Invalid shares amount")
                 return jsonify({'error': 'Invalid shares amount'}), 400
+            
+            print(f"  Executing manual {action}...")
             
             success = portfolio.execute_trade(
                 symbol, action, shares, current_price,
@@ -376,28 +646,36 @@ def execute_portfolio_trade():
             
             if success:
                 portfolio.record_portfolio_snapshot(current_prices)
+                print(f"  ✓ Manual {action.upper()} executed successfully")
+                print(f"{'='*60}\n")
                 
                 return jsonify({
                     'success': True,
                     'action': action,
-                    'shares': shares,
-                    'price': current_price
+                    'details': {
+                        'shares': shares,
+                        'price': current_price,
+                        'total': shares * current_price,
+                        'reason': f"Manual {action}"
+                    }
                 })
             else:
+                print(f"  ✗ Manual {action.upper()} failed")
                 return jsonify({'error': 'Trade execution failed'}), 400
     
     except Exception as e:
-        print(f"Error executing trade: {str(e)}")
+        print(f"✗ Error executing trade: {str(e)}")
         import traceback
         traceback.print_exc()
+        print(f"{'='*60}\n")
         return jsonify({'error': str(e)}), 500
-
 
 @app.route('/api/portfolio/history', methods=['GET'])
 def get_portfolio_history():
-    """
-    ASSIGNMENT 3: Get portfolio performance history
-    """
+    """Get portfolio history"""
+    if not ENHANCED_FEATURES or not portfolio:
+        return jsonify({'error': 'Portfolio feature not available'}), 400
+    
     try:
         limit = int(request.args.get('limit', 100))
         
@@ -409,25 +687,35 @@ def get_portfolio_history():
         })
     
     except Exception as e:
-        print(f"Error getting portfolio history: {str(e)}")
+        print(f"✗ Error getting history: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/model_comparison', methods=['GET'])
 def get_model_comparison():
-    """
-    ASSIGNMENT 3: Compare model performance
-    """
+    """Compare model performance"""
+    if not ENHANCED_FEATURES or not adaptive_manager:
+        return jsonify({'error': 'Model comparison not available'}), 400
+    
     try:
         symbol = request.args.get('symbol', 'AAPL')
+        
+        print(f"\n{'='*60}")
+        print(f"Loading model comparison for {symbol}")
+        print(f"{'='*60}")
         
         comparison_df = adaptive_manager.get_model_comparison(symbol)
         
         if comparison_df.empty:
+            print(f"⚠️  No model data available")
+            print(f"{'='*60}\n")
             return jsonify({
                 'success': False,
                 'message': 'No model data available'
             })
+        
+        print(f"✓ Comparison data loaded: {len(comparison_df)} models")
+        print(f"{'='*60}\n")
         
         return jsonify({
             'success': True,
@@ -435,25 +723,15 @@ def get_model_comparison():
         })
     
     except Exception as e:
-        print(f"Error in model comparison: {str(e)}")
+        print(f"✗ Error in comparison: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
-
-
-# Original forecast endpoint (kept for compatibility)
-@app.route('/api/forecast', methods=['POST'])
-def generate_forecast():
-    """
-    Original forecast endpoint
-    """
-    # Redirect to adaptive forecast
-    return generate_adaptive_forecast()
 
 
 @app.route('/api/metrics', methods=['GET'])
 def get_metrics():
-    """
-    API endpoint to retrieve model performance metrics
-    """
+    """Get model metrics"""
     symbol = request.args.get('symbol')
     recent_predictions = db.get_recent_predictions(symbol, limit=10)
     
@@ -463,19 +741,20 @@ def get_metrics():
 
 
 if __name__ == '__main__':
-    """
-    Main entry point
-    """
     print("=" * 80)
-    print("Enhanced Forecasting Application with Adaptive Learning")
-    print("Assignment 3: Adaptive Learning + Continuous Evaluation + Portfolio Management")
-    print("=" * 80)
-    print("\nInitializing database...")
-    db.initialize_database()
-    print("Database initialized!")
-    print("\nStarting Flask server...")
-    print("Access the application at: http://localhost:5000")
+    print("Financial Forecasting Application")
+    if ENHANCED_FEATURES:
+        print("Enhanced Mode: Adaptive Learning + Portfolio Management ENABLED")
+    else:
+        print("Basic Mode: Core forecasting only")
     print("=" * 80)
     
-    # Run Flask application
+    print("\nInitializing database...")
+    db.initialize_database()
+    print("✓ Database initialized")
+    
+    print("\nStarting Flask server...")
+    print("Access at: http://localhost:5000")
+    print("=" * 80 + "\n")
+    
     app.run(debug=True, host='0.0.0.0', port=5000)
